@@ -1,0 +1,5 @@
+{
+  "name": "MathLens AI",
+  "description": "AI-powered math problem solver with step-by-step visual explanations and interactive graphics.",
+  "requestFramePermissions": ["camera"]
+}
