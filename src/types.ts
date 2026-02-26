@@ -1,3 +1,5 @@
+export type GradeLevel = 'elementary' | 'middle' | 'high';
+
 export interface MathStep {
   stepNumber: number;
   title: string;
@@ -13,4 +15,4 @@ export interface MathProblem {
   finalAnswer: string;
 }
 
-export type AppState = 'home' | 'camera' | 'analyzing' | 'solving' | 'completed';
+export type AppState = 'home' | 'settings' | 'camera' | 'cropping' | 'analyzing' | 'solving' | 'completed';

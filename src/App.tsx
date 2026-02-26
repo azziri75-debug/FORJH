@@ -1,21 +1,37 @@
-import React, { useState } from 'react';
-import { Camera, BrainCircuit, Sparkles, ChevronRight, History, Settings, HelpCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Camera, BrainCircuit, Sparkles, ChevronRight, History, Settings, HelpCircle, Heart } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import CameraView from './components/CameraView';
 import SolverView from './components/SolverView';
+import CropView from './components/CropView';
+import GradeSelectView from './components/GradeSelectView';
 import { analyzeMathProblem } from './services/gemini';
-import { AppState, MathProblem } from './types';
+import { AppState, MathProblem, GradeLevel } from './types';
 
 export default function App() {
   const [state, setState] = useState<AppState>('home');
+  const [gradeLevel, setGradeLevel] = useState<GradeLevel>(() => {
+    const saved = localStorage.getItem('mathlens_grade');
+    return (saved as GradeLevel) || 'middle';
+  });
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [problem, setProblem] = useState<MathProblem | null>(null);
   const [loadingMessage, setLoadingMessage] = useState('문제를 분석하고 있습니다...');
 
-  const handleCapture = async (base64: string) => {
+  useEffect(() => {
+    localStorage.setItem('mathlens_grade', gradeLevel);
+  }, [gradeLevel]);
+
+  const handleCapture = (base64: string) => {
+    setCapturedImage(base64);
+    setState('cropping');
+  };
+
+  const handleCrop = async (croppedBase64: string) => {
     setState('analyzing');
     setLoadingMessage('문제를 분석하고 있습니다...');
     try {
-      const result = await analyzeMathProblem(base64);
+      const result = await analyzeMathProblem(croppedBase64, gradeLevel);
       setProblem(result);
       setState('solving');
     } catch (error) {
@@ -35,10 +51,10 @@ export default function App() {
           <h1 className="text-2xl font-black text-slate-800 tracking-tight">MathLens AI</h1>
         </div>
         <div className="flex gap-3">
-          <button className="p-2 text-slate-400 hover:text-slate-600 transition-colors">
-            <History size={24} />
-          </button>
-          <button className="p-2 text-slate-400 hover:text-slate-600 transition-colors">
+          <button 
+            onClick={() => setState('settings')}
+            className="p-2 text-slate-400 hover:text-slate-600 transition-colors"
+          >
             <Settings size={24} />
           </button>
         </div>
@@ -46,31 +62,47 @@ export default function App() {
 
       <main className="flex-1 flex flex-col">
         <section className="mb-12">
-          <h2 className="text-4xl font-black text-slate-800 leading-tight mb-4">
-            수학 문제를 <br />
-            <span className="text-emerald-500">사진으로 찍어보세요</span>
-          </h2>
-          <p className="text-slate-500 text-lg leading-relaxed">
-            AI가 문제를 분석하고 단계별로 <br />
-            이해하기 쉽게 설명해 드립니다.
-          </p>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <h2 className="text-4xl font-black text-slate-800 leading-tight mb-4">
+              지후야 모르는 문제 <br />
+              <span className="text-emerald-500">사진으로 찍어봐</span>
+            </h2>
+            <p className="text-slate-500 text-lg leading-relaxed font-medium">
+              아빠같은 AI가 문제를 <br />
+              쉽게 설명해줄거야 <Heart className="inline text-rose-400 fill-rose-400" size={18} />
+            </p>
+          </motion.div>
         </section>
 
         <div className="grid grid-cols-2 gap-4 mb-12">
-          <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.4 }}
+            className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm"
+          >
             <div className="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center mb-4">
               <Sparkles className="text-blue-500" size={24} />
             </div>
             <h3 className="font-bold text-slate-800 mb-1">빠른 분석</h3>
             <p className="text-xs text-slate-400">실시간 AI 처리</p>
-          </div>
-          <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+          </motion.div>
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.5 }}
+            className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm"
+          >
             <div className="w-12 h-12 bg-orange-50 rounded-2xl flex items-center justify-center mb-4">
               <ChevronRight className="text-orange-500" size={24} />
             </div>
             <h3 className="font-bold text-slate-800 mb-1">단계별 풀이</h3>
             <p className="text-xs text-slate-400">이해될 때까지</p>
-          </div>
+          </motion.div>
         </div>
 
         <button 
@@ -121,11 +153,32 @@ export default function App() {
             {renderHome()}
           </motion.div>
         )}
+        {state === 'settings' && (
+          <motion.div key="settings" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <GradeSelectView 
+              currentGrade={gradeLevel}
+              onSelect={(grade) => {
+                setGradeLevel(grade);
+                setState('home');
+              }}
+              onClose={() => setState('home')}
+            />
+          </motion.div>
+        )}
         {state === 'camera' && (
           <motion.div key="camera" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <CameraView 
               onCapture={handleCapture}
               onClose={() => setState('home')}
+            />
+          </motion.div>
+        )}
+        {state === 'cropping' && capturedImage && (
+          <motion.div key="cropping" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <CropView 
+              image={capturedImage}
+              onCrop={handleCrop}
+              onCancel={() => setState('camera')}
             />
           </motion.div>
         )}

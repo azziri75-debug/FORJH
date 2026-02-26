@@ -1,9 +1,15 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { MathProblem } from "../types";
+import { MathProblem, GradeLevel } from "../types";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-export async function analyzeMathProblem(base64Image: string): Promise<MathProblem> {
+export async function analyzeMathProblem(base64Image: string, gradeLevel: GradeLevel): Promise<MathProblem> {
+  const gradeText = {
+    elementary: "초등학생",
+    middle: "중학생",
+    high: "고등학생"
+  }[gradeLevel];
+
   const response = await ai.models.generateContent({
     model: "gemini-3-flash-preview",
     contents: [
@@ -16,7 +22,10 @@ export async function analyzeMathProblem(base64Image: string): Promise<MathProbl
             },
           },
           {
-            text: `Analyze this math problem from the image. Provide a step-by-step solution that is easy for a student to understand. 
+            text: `Analyze this math problem from the image. Provide a step-by-step solution that is easy for a ${gradeText} to understand. 
+            IMPORTANT: All explanations and titles MUST be in Korean (한국어).
+            The explanation level and terminology should be appropriate for a ${gradeText} level.
+            PERSONA: Act like a kind and helpful father (아빠처럼 친절하고 쉽게). Use a warm, encouraging tone.
             For each step, provide a title, a clear explanation, the formula or expression for that step, and a 'visualType' that best describes how to visualize it.
             
             Return the result in JSON format matching the schema provided.`,
